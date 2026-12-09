@@ -29,18 +29,42 @@ public class TeamMatcher {
             return suitable;
         }
         Animal animal = incident.getAnimal();
-        final Map<RescueTeam, Integer> workloadSnapshot = new HashMap<>();
+        Map<RescueTeam, Integer> workloadSnapshot = new HashMap<>();
         for (RescueTeam team : availableTeams) {
             if (team.canHandleAnimal(animal.getAnimalType()) && team.hasRequiredSkills(animal.getRequiredSkills()) && team.hasRequiredEquipment(animal.getSpecialRequirements())) {
                 suitable.add(team);
                 workloadSnapshot.put(team, team.getCurrentWorkload());
             }
         }
-        suitable.sort((a, b) -> {
-            int byWorkload = Integer.compare(workloadSnapshot.get(a), workloadSnapshot.get(b));
-            return byWorkload != 0 ? byWorkload : a.getTeamId().compareTo(b.getTeamId());
-        });
+        bubbleSort(suitable, workloadSnapshot);
         return suitable;
+    }
+
+    private void bubbleSort(List<RescueTeam> teams, Map<RescueTeam, Integer> workloads) {
+        for (int pass = 0; pass < teams.size() - 1; pass++) {
+            boolean swapped = false;
+            for (int i = 0; i < teams.size() - 1 - pass; i++) {
+                RescueTeam left = teams.get(i);
+                RescueTeam right = teams.get(i + 1);
+                if (shouldSwap(left, right, workloads)) {
+                    teams.set(i, right);
+                    teams.set(i + 1, left);
+                    swapped = true;
+                }
+            }
+            if (!swapped) {
+                break;
+            }
+        }
+    }
+
+    private boolean shouldSwap(RescueTeam left, RescueTeam right, Map<RescueTeam, Integer> workloads) {
+        int leftWorkload = workloads.get(left);
+        int rightWorkload = workloads.get(right);
+        if (leftWorkload != rightWorkload) {
+            return leftWorkload > rightWorkload;
+        }
+        return left.getTeamId().compareTo(right.getTeamId()) > 0;
     }
 
     public List<RescueTeam> findSuitableTeams(RescueIncident incident, List<RescueTeam> allTeams) {
